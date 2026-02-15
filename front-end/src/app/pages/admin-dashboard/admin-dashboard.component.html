@@ -1,0 +1,203 @@
+<div class="admin-dashboard">
+    <!-- SECTION 1: TOP HEADER BAR -->
+    <header class="admin-header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-text">ADMIN<span class="highlight">MATRIX</span></span>
+            </div>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <span class="stat-label">Total Ads</span>
+                    <span class="stat-value">{{ stats().totalActiveAds }} <span class="trend-up">↑</span></span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Pending</span>
+                    <span class="stat-value">
+                        {{ stats().pendingReview }}
+                        @if (stats().pendingReview > 10) {
+                        <span class="badge-urgent">!</span>
+                        }
+                    </span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Rev Today</span>
+                    <span class="stat-value text-cyan">${{ stats().revenueToday }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Occupancy</span>
+                    <div class="occupancy-bar">
+                        <div class="bar-fill" [style.width.%]="stats().gridOccupancy"></div>
+                        <span class="bar-text">{{ stats().gridOccupancy }}%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-outline btn-sm" (click)="refreshData()">Refresh</button>
+            <div class="admin-profile">
+                <div class="avatar">AD</div>
+                <span class="profile-name">Admin</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="admin-content">
+
+        <!-- SECTION 2: MODERATION QUEUE -->
+        <section class="section moderation-queue">
+            <div class="section-header">
+                <h2>Pending Ads Review <span class="badge">{{ pendingAds().length }}</span></h2>
+                <span class="confidence-badge">AI Confidence: High</span>
+            </div>
+
+            @if (pendingAds().length > 0) {
+            <div class="cards-scroller">
+                @for (ad of pendingAds(); track ad.id) {
+                <div class="mod-card">
+                    <div class="mod-top">
+                        <img [src]="ad.image" class="mod-thumb" alt="Ad Thumbnail">
+                        <div class="mod-info">
+                            <h3>{{ ad.brand }}</h3>
+                            <span class="meta">{{ ad.email }}</span>
+                            <span class="meta">{{ ad.duration | titlecase }} • {{ ad.paymentStatus }}</span>
+                        </div>
+                    </div>
+                    <div class="mod-scores">
+                        <div class="score-item">
+                            <span class="label">Vision Safe</span>
+                            <div class="score-bar">
+                                <div class="fill" [style.width.%]="ad.safetyScore" [class.danger]="ad.safetyScore < 80">
+                                </div>
+                            </div>
+                            <span class="val">{{ ad.safetyScore }}%</span>
+                        </div>
+                    </div>
+                    <div class="mod-actions">
+                        <button class="btn btn-icon btn-reject" (click)="onRejectAd(ad.id)" title="Reject">✕</button>
+                        <button class="btn btn-icon btn-approve" (click)="onApproveAd(ad.id)" title="Approve">✓</button>
+                    </div>
+                </div>
+                }
+            </div>
+            } @else {
+            <div class="empty-message">No pending ads to review. Good job!</div>
+            }
+        </section>
+
+        <!-- SECTION 3: LIVE GRID PREVIEW & SECTION 6: STATS (Split Layout) -->
+        <div class="grid-stats-split">
+            <!-- Live Grid Preview -->
+            <section class="section live-grid">
+                <div class="section-header">
+                    <h2>Live Grid Preview</h2>
+                    <span class="status-legend">
+                        <span class="dot active"></span> Active
+                        <span class="dot pending"></span> Pending
+                    </span>
+                </div>
+                <!-- Reusing AdGrid component but maybe scaled down via CSS or props ideally, but for now full size is fine or constrained via CSS -->
+                <div class="mini-grid-wrapper">
+                    <app-ad-grid [ads]="allAds" (adClick)="onGridAdClick($event)"></app-ad-grid>
+                </div>
+            </section>
+
+            <!-- Stats & Revenue -->
+            <div class="column-right">
+                <!-- SECTION 5/6 combined simplistically -->
+                <section class="section analytics-card">
+                    <h2>Revenue Overview</h2>
+                    <div class="chart-placeholder">
+                        <!-- Simple CSS Bar Chart for demo -->
+                        <div class="bar" style="height: 40%"></div>
+                        <div class="bar" style="height: 60%"></div>
+                        <div class="bar" style="height: 30%"></div>
+                        <div class="bar active" style="height: 80%"></div>
+                        <div class="bar" style="height: 50%"></div>
+                    </div>
+                    <div class="revenue-breakdown">
+                        <div class="rev-item">
+                            <span>Today</span>
+                            <strong class="text-cyan">${{ stats().revenueToday }}</strong>
+                        </div>
+                        <div class="rev-item">
+                            <span>Month</span>
+                            <strong class="text-purple">${{ stats().revenueMonth }}</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 7: SYSTEM HEALTH -->
+                <section class="section system-health">
+                    <h2>System Status</h2>
+                    <div class="health-grid">
+                        <div class="health-item" [class.offline]="!systemHealth().api">
+                            <span class="dot"></span> API Gateway
+                        </div>
+                        <div class="health-item" [class.offline]="!systemHealth().stripe">
+                            <span class="dot"></span> Stripe Payments
+                        </div>
+                        <div class="health-item" [class.offline]="!systemHealth().database">
+                            <span class="dot"></span> MongoDB Details
+                        </div>
+                        <div class="health-item" [class.offline]="!systemHealth().sms">
+                            <span class="dot"></span> SMS Service
+                        </div>
+                    </div>
+
+                    <h3 class="subsection-title">Recent Alerts</h3>
+                    <div class="alerts-list">
+                        @for (alert of alerts(); track alert.id) {
+                        <div class="alert-item" [class.critical]="alert.type === 'Critical'">
+                            <span class="alert-type">{{ alert.type }}</span>
+                            <span class="alert-msg">{{ alert.message }}</span>
+                            <span class="alert-time">{{ alert.time }}</span>
+                        </div>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- SECTION 4: USER MANAGEMENT -->
+        <section class="section user-management">
+            <div class="section-header">
+                <h2>Recent Users</h2>
+                <div class="search-bar">
+                    <input type="text" placeholder="Search users...">
+                </div>
+            </div>
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Ads</th>
+                        <th>Spent</th>
+                        <th>Status</th>
+                        <th>Last Activity</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (user of users(); track user.id) {
+                    <tr>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.ads }}</td>
+                        <td>${{ user.spent }}</td>
+                        <td>
+                            <span class="status-badge" [class.active]="user.status === 'Active'"
+                                [class.blocked]="user.status === 'Blocked'">
+                                {{ user.status }}
+                            </span>
+                        </td>
+                        <td class="text-muted">{{ user.activity }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline">View</button>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+</div>

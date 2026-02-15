@@ -1,0 +1,29 @@
+<div class="grid-container" [style.grid-template-columns]="getGridColumns()">
+    @if (ads.length > 0) {
+    @for (ad of ads; track ad.id) {
+    <div class="grid-cell" [class.occupied]="ad.occupied" (click)="adClick.emit(ad)">
+        @if (ad.occupied) {
+        <div class="grid-content">
+            <img [src]="ad.image" [alt]="ad.brand" class="ad-image" [matTooltip]="ad.brand" />
+            <div class="ad-overlay">
+                <h3 class="ad-title">{{ ad.brand }}</h3>
+                <p class="ad-desc">{{ ad.description }}</p>
+            </div>
+        </div>
+        }
+        @if (!ad.occupied) {
+        <div class="empty-state">
+            <span class="plus-icon">+</span>
+            <span class="price-tag">$10/d</span>
+        </div>
+        }
+    </div>
+    }
+    } @else {
+    @if(showEmptyState){
+    <div class="no-ads-message">
+        No ads found. Go to Explore to create one!
+    </div>
+    }
+    }
+</div>

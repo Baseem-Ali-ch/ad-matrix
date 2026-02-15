@@ -1,0 +1,124 @@
+@if (isOpen) {
+<div class="modal-overlay" (click)="onClose()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h2 class="modal-title">{{ selectedAd?.occupied ? 'Ad Details' : 'Create New Ad' }}</h2>
+            <button class="close-btn" (click)="onClose()">&times;</button>
+        </div>
+
+        @if (!selectedAd?.occupied) {
+        <div class="modal-body">
+            <form (ngSubmit)="onSubmit(adFormRef)" #adFormRef="ngForm">
+                <div class="form-group">
+                    <label for="brandName">Brand Name</label>
+                    <input type="text" id="brandName" [(ngModel)]="adForm.brandName" name="brandName"
+                        placeholder="Enter Brand Name" required #brandName="ngModel" (blur)="checkContent('brandName')">
+                    @if (brandName.invalid && (brandName.dirty || brandName.touched)) {
+                    <div class="error-msg">Brand name is required.</div>
+                    }
+                    @if (validationErrors.brandName) {
+                    <div class="error-msg">{{ validationErrors.brandName }}</div>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label for="imageUpload">Upload Image (Max 3MB)</label>
+                    <div class="file-upload-wrapper">
+                        <input type="file" id="imageUpload" (change)="onFileSelected($event)"
+                            accept="image/png, image/jpeg, image/webp">
+                        <div class="upload-placeholder">
+                            <span>Drag & Drop or Click to Upload</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" rows="3" [(ngModel)]="adForm.description" name="description"
+                        placeholder="Short description of your ad..." required #desc="ngModel"
+                        (blur)="checkContent('description')"></textarea>
+                    @if (desc.invalid && (desc.dirty || desc.touched)) {
+                    <div class="error-msg">Description is required.</div>
+                    }
+                    @if (validationErrors.description) {
+                    <div class="error-msg">{{ validationErrors.description }}</div>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label for="website">Website Link</label>
+                    <input type="url" id="website" [(ngModel)]="adForm.website" name="website"
+                        placeholder="https://example.com" required #website="ngModel">
+                    @if (website.invalid && (website.dirty || website.touched)) {
+                    <div class="error-msg">Valid website URL is required.</div>
+                    }
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="email">Contact Email</label>
+                        <div class="input-group">
+                            <input type="email" id="email" [(ngModel)]="adForm.email" name="email" required
+                                placeholder="contact@brand.com" #email="ngModel" email>
+                            <button type="button" class="btn-verify" [disabled]="email.invalid">Verify</button>
+                        </div>
+                        @if (email.invalid && (email.dirty || email.touched)) {
+                        <div class="error-msg">Valid email is required.</div>
+                        }
+                    </div>
+                    <div class="form-group">
+                        <label for="mobile">Mobile Number</label>
+                        <div class="input-group">
+                            <input type="tel" id="mobile" [(ngModel)]="adForm.mobile" name="mobile" required
+                                placeholder="+1 234 567 890" #mobile="ngModel" pattern="[0-9+ ]*">
+                            <button type="button" class="btn-verify" [disabled]="mobile.invalid">Verify</button>
+                        </div>
+                        @if (mobile.invalid && (mobile.dirty || mobile.touched)) {
+                        <div class="error-msg">Valid mobile number is required.</div>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="duration">Duration</label>
+                    <select id="duration" [(ngModel)]="adForm.duration" name="duration">
+                        <option value="daily">Daily ($10)</option>
+                        <option value="weekly">Weekly ($50)</option>
+                        <option value="monthly">Monthly ($150)</option>
+                    </select>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" (click)="onClose()">Cancel</button>
+                    <button type="submit" class="btn btn-primary"
+                        [disabled]="adFormRef.invalid || validationErrors.brandName || validationErrors.description">
+                        Proceed to Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+        }
+
+        <!-- View Mode -->
+        @if (selectedAd?.occupied) {
+        <div class="modal-body view-mode">
+            <img [src]="selectedAd.image" alt="Ad Image" class="full-ad-image">
+            <div class="ad-details">
+                <h3>{{ selectedAd.brand }}</h3>
+                <p class="desc">{{ selectedAd.description }}</p>
+
+                @if (!hideContactInfo) {
+                <div class="contact-info">
+                    <p><strong>Email:</strong> {{ selectedAd.email || 'contact@brand.com' }}</p>
+                    <p><strong>Phone:</strong> {{ selectedAd.mobile || '+1 234 567 890' }}</p>
+                </div>
+                }
+
+                <a [href]="selectedAd.website || '#'" target="_blank" class="btn btn-primary mt-4">Visit Website</a>
+            </div>
+        </div>
+        }
+
+    </div>
+</div>
+}
